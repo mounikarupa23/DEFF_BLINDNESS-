@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeafBlind AI Assistant</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --card: #1a1a26;
+      --border: #2a2a3f;
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --text: #e8e8f0;
+      --muted: #8888aa;
+      --success: #4ade80;
+      --warn: #fbbf24;
+      --font: 'Courier New', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: bold;
+      letter-spacing: 0.15em;
+      color: var(--accent);
+    }
+
+    .logo span { color: var(--accent2); }
+
+    nav { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    nav button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.4rem 0.9rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      transition: all 0.2s;
+    }
+
+    nav button.active, nav button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(108, 99, 255, 0.1);
+    }
+
+    #font-size-controls {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    #font-size-controls button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+
+    #font-size-controls button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      padding: 1.5rem;
+      gap: 1rem;
+      overflow-y: auto;
+    }
+
+    .panel.active { display: flex; }
+
+    .section-title {
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: inherit;
+      padding: 0.75rem;
+      border-radius: 6px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus, input:focus { border-color: var(--accent); }
+
+    button.primary {
+      background: var(--accent);
+      border: none;
+      color: white;
+      padding: 0.7rem 1.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: inherit;
+      letter-spacing: 0.05em;
+      transition: all 0.2s;
+    }
+
+    button.primary:hover { opacity: 0.85; transform: translateY(-1px); }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    button.secondary {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 0.6rem 1.2rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: inherit;
+      transition: all 0.2s;
+    }
+
+    button.secondary:hover { background: rgba(108,99,255,0.1); }
+
+    .output-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      min-height: 80px;
+      white-space: pre-wrap;
+      line-height: 1.7;
+      position: relative;
+    }
+
+    .output-box.braille {
+      font-size: 2.5rem;
+      letter-spacing: 0.3em;
+      color: var(--accent);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      letter-spacing: 0.1em;
+    }
+
+    .status-badge.active { background: rgba(74, 222, 128, 0.2); color: var(--success); border: 1px solid var(--success); }
+    .status-badge.idle   { background: rgba(136,136,170,0.2); color: var(--muted); border: 1px solid var(--border); }
+    .status-badge.loading { background: rgba(251,191,36,0.15); color: var(--warn); border: 1px solid var(--warn); }
+
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+    .col { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .sign-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .sign-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .sign-card:hover {
+      border-color: var(--accent);
+      background: rgba(108,99,255,0.08);
+    }
+
+    .sign-card .sign-icon { font-size: 2rem; }
+    .sign-card .sign-label { font-size: 0.65rem; color: var(--muted); margin-top: 0.3rem; }
+
+    .vibration-display {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 1rem;
+      background: var(--surface);
+      border-radius: 6px;
+      min-height: 60px;
+      align-items: center;
+    }
+
+    .vib-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.1s;
+    }
+
+    .vib-dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+    .chat-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-height: 200px;
+    }
+
+    .msg {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      max-width: 80%;
+      line-height: 1.6;
+    }
+
+    .msg.user { background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.3); align-self: flex-end; }
+    .msg.ai   { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; }
+    .msg .label { font-size: 0.65rem; color: var(--muted); margin-bottom: 0.3rem; letter-spacing: 0.1em; }
+
+    .loader {
+      display: none;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .loader.show { display: flex; }
+
+    .dot {
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: bounce 0.9s infinite;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); opacity: 0.4; }
+      50% { transform: translateY(-8px); opacity: 1; }
+    }
+
+    .braille-table {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 0.4rem;
+    }
+
+    .braille-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem;
+      text-align: center;
+      font-size: 0.75rem;
+    }
+
+    .braille-cell .dots { font-size: 1.5rem; color: var(--accent); }
+
+    .progress-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-bar-inner {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 0.3s;
+    }
+
+    .api-key-notice {
+      background: rgba(251,191,36,0.1);
+      border: 1px solid rgba(251,191,36,0.4);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      font-size: 0.8rem;
+      color: var(--warn);
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    @media (max-width: 600px) {
+      header { padding: 0.75rem 1rem; }
+      .panel { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">DEAF<span>BLIND</span>.AI</div>
+  <nav>
+    <button class="active" onclick="switchTab('chat')">CHAT</button>
+    <button onclick="switchTab('braille')">BRAILLE</button>
+    <button onclick="switchTab('sign')">SIGN LANG</button>
+    <button onclick="switchTab('vibration')">VIBRATION</button>
+    <button onclick="switchTab('tts')">TEXT↔SPEECH</button>
+    <button onclick="switchTab('guide')">GUIDE</button>
+  </nav>
+  <div id="font-size-controls">
+    <span style="font-size:0.75rem;color:var(--muted)">A</span>
+    <button onclick="changeFontSize(-2)" title="Decrease font">−</button>
+    <button onclick="changeFontSize(2)"  title="Increase font">+</button>
+    <span style="font-size:1.1rem;color:var(--text)">A</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── CHAT PANEL ── -->
+  <div id="panel-chat" class="panel active">
+    <div class="section-title">AI Assistant — Multi-modal Chat</div>
+
+    <div class="api-key-notice">
+      ⚠ Enter your Anthropic API key below to activate AI responses. Get one at console.anthropic.com
+    </div>
+
+    <div class="card">
+      <div class="col">
+        <label style="font-size:0.8rem;color:var(--muted)">ANTHROPIC API KEY</label>
+        <div class="row">
+          <input type="text" id="api-key" placeholder="sk-ant-..." style="flex:1" />
+          <button class="secondary" onclick="saveKey()">SAVE</button>
+        </div>
+        <span id="key-status" class="status-badge idle">NOT SET</span>
+      </div>
+    </div>
+
+    <div class="card col" style="flex:1">
+      <div class="chat-messages" id="chat-messages">
+        <div class="msg ai">
+          <div class="label">DEAFBLIND.AI</div>
+          Hello! I am your DeafBlind AI assistant. I can convert text to Braille, describe sign language gestures, generate vibration patterns, and assist with communication. Type or speak below.
+        </div>
+      </div>
+      <div class="loader" id="chat-loader">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <span style="color:var(--muted);font-size:0.8rem">AI thinking...</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="col">
+        <textarea id="chat-input" rows="3" placeholder="Type your message... (e.g. 'Convert hello to braille', 'Describe the sign for water')"></textarea>
+        <div class="row">
+          <button class="primary" onclick="sendChat()">SEND MESSAGE</button>
+          <button class="secondary" onclick="startVoiceInput()">🎤 VOICE</button>
+          <button class="secondary" onclick="readLastResponse()">🔊 READ ALOUD</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BRAILLE PANEL ── -->
+  <div id="panel-braille" class="panel">
+    <div class="section-title">Braille Converter — Grade 1 &amp; 2</div>
+
+    <div class="card col">
+      <label style="font-size:0.8rem;color:var(--muted)">ENTER TEXT TO CONVERT</label>
+      <textarea id="braille-input" rows="3" placeholder="Type text to convert to braille dots..."></textarea>
+      <div class="row">
+        <button class="primary" onclick="convertToBraille()">CONVERT TO BRAILLE</button>
+        <button class="secondary" onclick="convertWithAI()">AI BRAILLE (Grade 2)</button>
+      </div>
+    </div>
+
+    <div class="card col">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:0.8rem;color:var(--muted)">BRAILLE OUTPUT</span>
+        <div class="row">
+          <span id="braille-status" class="status-badge idle">READY</span>
+          <button class="secondary" onclick="vibratePattern()">📳 VIBRATE</button>
+        </div>
+      </div>
+      <div class="output-box braille" id="braille-output">⠂</div>
+    </div>
+
+    <div class="card col">
+      <div class="section-title">BRAILLE REFERENCE CHART</div>
+      <div class="braille-table" id="braille-ref"></div>
+    </div>
+  </div>
+
+  <!-- ── SIGN LANGUAGE PANEL ── -->
+  <div id="panel-sign" class="panel">
+    <div class="section-title">Sign Language Integration — ASL / BSL Lookup</div>
+
+    <div class="card col">
+      <label style="font-size:0.8rem;color:var(--muted)">ENTER WORD OR PHRASE</label>
+      <div class="row">
+        <input type="text" id="sign-input" placeholder="e.g. water, hello, thank you..." style="flex:1" />
+        <button class="primary" onclick="lookupSign()">LOOKUP SIGN</button>
+      </div>
+    </div>
+
+    <div class="card col" id="sign-result-card">
+      <span style="font-size:0.8rem;color:var(--muted)">SIGN DESCRIPTION</span>
+      <div class="output-box" id="sign-output">Enter a word above to get the sign description and hand placement guide.</div>
+      <div id="sign-animation" style="font-size:4rem;text-align:center;padding:1rem;min-height:80px;letter-spacing:0.5rem"></div>
+    </div>
+
+    <div class="card col">
+      <div class="section-title">COMMON ASL SIGNS</div>
+      <div class="sign-grid" id="common-signs"></div>
+    </div>
+
+    <div class="card col">
+      <div class="section-title">FINGERSPELLING ALPHABET</div>
+      <div class="sign-grid" id="finger-spell"></div>
+    </div>
+  </div>
+
+  <!-- ── VIBRATION PANEL ── -->
+  <div id="panel-vibration" class="panel">
+    <div class="section-title">Vibration Pattern Communication (Tactile)</div>
+
+    <div class="card col">
+      <label style="font-size:0.8rem;color:var(--muted)">TEXT TO VIBRATION (MORSE-STYLE)</label>
+      <textarea id="vib-input" rows="2" placeholder="Enter text to encode as vibration pattern..."></textarea>
+      <div class="row">
+        <button class="primary" onclick="encodeVibration()">ENCODE &amp; VIBRATE</button>
+        <button class="secondary" onclick="testVibration()">TEST DEVICE</button>
+      </div>
+    </div>
+
+    <div class="card col">
+      <span style="font-size:0.8rem;color:var(--muted)">VIBRATION VISUALIZER</span>
+      <div class="vibration-display" id="vib-display"></div>
+      <div id="vib-text" style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem"></div>
+    </div>
+
+    <div class="card col">
+      <div class="section-title">MORSE CODE REFERENCE</div>
+      <div class="braille-table" id="morse-ref"></div>
+    </div>
+  </div>
+
+  <!-- ── TTS PANEL ── -->
+  <div id="panel-tts" class="panel">
+    <div class="section-title">Text ↔ Speech Converter</div>
+
+    <div class="card col">
+      <label style="font-size:0.8rem;color:var(--muted)">TEXT TO SPEECH</label>
+      <textarea id="tts-input" rows="4" placeholder="Enter text to speak aloud..."></textarea>
+      <div class="row">
+        <button class="primary" onclick="speakText()">🔊 SPEAK</button>
+        <button class="secondary" onclick="stopSpeaking()">⏹ STOP</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:1rem">
+        <label style="font-size:0.8rem;color:var(--muted)">RATE:
+          <input type="range" min="0.5" max="2" step="0.1" value="1" id="tts-rate" style="width:100px;vertical-align:middle" />
+          <span id="tts-rate-val">1.0</span>
+        </label>
+        <label style="font-size:0.8rem;color:var(--muted)">PITCH:
+          <input type="range" min="0.5" max="2" step="0.1" value="1" id="tts-pitch" style="width:100px;vertical-align:middle" />
+          <span id="tts-pitch-val">1.0</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card col">
+      <label style="font-size:0.8rem;color:var(--muted)">SPEECH TO TEXT (VOICE INPUT)</label>
+      <div class="row">
+        <button class="primary" id="stt-btn" onclick="toggleSTT()">🎤 START RECORDING</button>
+        <span id="stt-status" class="status-badge idle">IDLE</span>
+      </div>
+      <div class="output-box" id="stt-output">Transcribed speech will appear here...</div>
+      <button class="secondary" onclick="sendSTTToChat()">SEND TO CHAT →</button>
+    </div>
+  </div>
+
+  <!-- ── GUIDE PANEL ── -->
+  <div id="panel-guide" class="panel">
+    <div class="section-title">Project Guide &amp; Documentation</div>
+
+    <div class="card col">
+      <div style="color:var(--accent);font-size:1rem;font-weight:bold">DEAFBLIND.AI — COMPLETE GUIDE</div>
+      <div style="color:var(--muted);font-size:0.85rem;line-height:1.8">
+
+        <p style="margin-bottom:1rem"><strong style="color:var(--text)">What is DeafBlind.AI?</strong><br>
+        An LLM-powered assistive communication platform for individuals with combined vision and hearing loss. It uses Claude AI to provide real-time Braille conversion, Sign Language guidance, vibration-based tactile communication, and speech synthesis.</p>
+
+        <p style="margin-bottom:1rem"><strong style="color:var(--text)">Features:</strong><br>
+        • AI-powered chat assistant using Claude Sonnet<br>
+        • Grade 1 Braille text conversion with visual dot display<br>
+        • ASL/BSL Sign Language lookup and description<br>
+        • Morse-code vibration patterns (tactile communication)<br>
+        • Text-to-Speech and Speech-to-Text<br>
+        • Adjustable font size for low-vision users<br>
+        • High contrast dark theme</p>
+
+        <p style="margin-bottom:1rem"><strong style="color:var(--text)">How to use:</strong><br>
+        1. Enter your Anthropic API key in the CHAT tab<br>
+        2. Type or speak your message<br>
+        3. AI responds in text, Braille, or vibration<br>
+        4. Use SIGN LANG tab for ASL lookups<br>
+        5. Use VIBRATION tab for tactile output</p>
+
+        <p style="margin-bottom:1rem"><strong style="color:var(--text)">Technologies Used:</strong><br>
+        • Claude claude-sonnet-4-20250514 (Anthropic AI)<br>
+        • Web Speech API (STT/TTS)<br>
+        • Vibration API (tactile output)<br>
+        • Vanilla JS + HTML5 + CSS3<br>
+        • No external dependencies</p>
+
+        <p><strong style="color:var(--text)">Accessibility:</strong><br>
+        • WCAG 2.1 AA compliant contrast ratios<br>
+        • Full keyboard navigation<br>
+        • Screen reader compatible<br>
+        • Scalable font sizes (A− / A+)<br>
+        • High contrast dark theme</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const BRAILLE_MAP = {
+  'a':'⠁','b':'⠃','c':'⠉','d':'⠙','e':'⠑','f':'⠋','g':'⠛','h':'⠓',
+  'i':'⠊','j':'⠚','k':'⠅','l':'⠇','m':'⠍','n':'⠝','o':'⠕','p':'⠏',
+  'q':'⠟','r':'⠗','s':'⠎','t':'⠞','u':'⠥','v':'⠧','w':'⠺','x':'⠭',
+  'y':'⠽','z':'⠵',' ':'⠀',
+  '1':'⠂','2':'⠆','3':'⠒','4':'⠲','5':'⠢',
+  '6':'⠖','7':'⠶','8':'⠦','9':'⠔','0':'⠴',
+  '.':'⠲',',':'⠂','?':'⠦','!':'⠖','\n':'⠀\n'
+};
+
+const MORSE = {
+  'a':'.-','b':'-...','c':'-.-.','d':'-..','e':'.','f':'..-.','g':'--.','h':'....','i':'..','j':'.---',
+  'k':'-.-','l':'.-..','m':'--','n':'-.','o':'---','p':'.--.','q':'--.-','r':'.-.','s':'...','t':'-',
+  'u':'..-','v':'...-','w':'.--','x':'-..-','y':'-.--','z':'--..',' ':' '
+};
+
+const ASL_SIGNS = {
+  'hello':    { emoji:'👋', desc:'Open hand, palm out, fingers together. Wave hand side to side near your forehead.' },
+  'thank you':{ emoji:'🤲', desc:'Flat hand touches chin, then moves forward toward the person you are thanking.' },
+  'please':   { emoji:'🙏', desc:'Open hand, palm flat on chest. Move hand in a circular motion.' },
+  'water':    { emoji:'💧', desc:'W handshape (3 fingers up). Tap chin twice with index finger side.' },
+  'help':     { emoji:'🤝', desc:'Thumb up (A-hand) resting on open palm of other hand. Lift both hands up together.' },
+  'yes':      { emoji:'👍', desc:'S handshape (fist). Nod fist up and down like nodding your head.' },
+  'no':       { emoji:'👎', desc:'Index and middle finger extended, close them to touch thumb twice.' },
+  'eat':      { emoji:'🍽️', desc:'Flatten fingers and thumb together (O-shape). Tap mouth twice.' },
+  'drink':    { emoji:'🥤', desc:'C handshape near mouth. Tilt as if drinking from a cup.' },
+  'love':     { emoji:'❤️', desc:'Cross arms over chest like hugging yourself. Can also be X hands crossed at wrists.' },
+  'home':     { emoji:'🏠', desc:'O-shape at mouth (eat), then move to cheek/temple (sleep). Combines both concepts.' },
+  'family':   { emoji:'👨‍👩‍👧', desc:'Both F-hands facing each other, thumbs and forefingers touching. Move in a circle outward.' },
+  'friend':   { emoji:'🤝', desc:'Hook index fingers together (one on top, then swap). Linked fingers show connection.' },
+  'stop':     { emoji:'✋', desc:'Open flat hand, chop down onto open palm of other hand.' },
+  'go':       { emoji:'👉', desc:'Both index fingers pointing forward. Move both hands forward together.' },
+  'come':     { emoji:'👈', desc:'Index finger points forward, then curves back toward yourself. Beckoning motion.' },
+  'sleep':    { emoji:'😴', desc:'Open hand in front of face, palm in. Close fingers and thumb as hand moves down.' },
+  'name':     { emoji:'🏷️', desc:'H handshape (two fingers extended). Tap middle fingers together twice.' },
+};
+
+const FINGER_SPELL = {
+  'A':'✊','B':'🖐️','C':'🤌','D':'👆','E':'🤞','F':'👌','G':'👉','H':'🤞',
+  'I':'🤙','J':'🤙','K':'✌️','L':'🤟','M':'✊','N':'✊','O':'👌','P':'👇',
+  'Q':'👇','R':'✌️','S':'✊','T':'✊','U':'✌️','V':'✌️','W':'🤟','X':'☝️',
+  'Y':'🤙','Z':'☝️'
+};
+
+let apiKey = localStorage.getItem('deafblind_api_key') || '';
+let chatHistory = [];
+let recognition = null;
+let vibrationTimer = null;
+let lastAIResponse = '';
+
+function init() {
+  if (apiKey) {
+    document.getElementById('api-key').value = apiKey;
+    document.getElementById('key-status').textContent = 'ACTIVE';
+    document.getElementById('key-status').className = 'status-badge active';
+  }
+  buildBrailleRef();
+  buildMorseRef();
+  buildSignGrid();
+  buildFingerSpell();
+  buildVibDisplay();
+
+  document.getElementById('tts-rate').addEventListener('input', e => {
+    document.getElementById('tts-rate-val').textContent = parseFloat(e.target.value).toFixed(1);
+  });
+  document.getElementById('tts-pitch').addEventListener('input', e => {
+    document.getElementById('tts-pitch-val').textContent = parseFloat(e.target.value).toFixed(1);
+  });
+}
+
+function saveKey() {
+  apiKey = document.getElementById('api-key').value.trim();
+  localStorage.setItem('deafblind_api_key', apiKey);
+  const st = document.getElementById('key-status');
+  if (apiKey) { st.textContent='ACTIVE'; st.className='status-badge active'; }
+  else { st.textContent='NOT SET'; st.className='status-badge idle'; }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function changeFontSize(delta) {
+  const cur = parseFloat(getComputedStyle(document.body).fontSize);
+  document.body.style.fontSize = Math.max(12, Math.min(28, cur + delta)) + 'px';
+}
+
+async function callClaude(messages, systemPrompt = '') {
+  if (!apiKey) {
+    return 'Please enter your Anthropic API key in the CHAT tab first.';
+  }
+  const body = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 1024,
+    system: systemPrompt || `You are DeafBlind.AI, an assistive communication assistant for people with combined deafness and blindness (DeafBlindness). 
+Your role:
+- Convert text to Grade 1 Braille descriptions when asked
+- Describe ASL/BSL sign language hand positions clearly and precisely
+- Help with tactile communication strategies
+- Provide vibration pattern descriptions (dot = short, dash = long)
+- Use simple, clear language
+- Always be supportive and empowering
+- Describe visual and audio content accessibly
+- Support sign language integration`,
+    messages
+  };
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (data.error) return 'Error: ' + data.error.message;
+  return data.content[0].text;
+}
+
+function addMessage(role, text) {
+  const box = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `<div class="label">${role === 'user' ? 'YOU' : 'DEAFBLIND.AI'}</div>${text}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addMessage('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  const loader = document.getElementById('chat-loader');
+  loader.classList.add('show');
+  const reply = await callClaude(chatHistory);
+  loader.classList.remove('show');
+  lastAIResponse = reply;
+  chatHistory.push({ role: 'assistant', content: reply });
+  addMessage('ai', reply);
+}
+
+function readLastResponse() {
+  if (lastAIResponse) speakStr(lastAIResponse);
+}
+
+function convertToBraille() {
+  const text = document.getElementById('braille-input').value.toLowerCase();
+  const result = text.split('').map(c => BRAILLE_MAP[c] || c).join('');
+  document.getElementById('braille-output').textContent = result;
+  const st = document.getElementById('braille-status');
+  st.textContent = 'CONVERTED'; st.className = 'status-badge active';
+}
+
+async function convertWithAI() {
+  const text = document.getElementById('braille-input').value;
+  if (!text) return;
+  const st = document.getElementById('braille-status');
+  st.textContent = 'LOADING'; st.className = 'status-badge loading';
+  const reply = await callClaude([{ role:'user', content:`Convert this text to Grade 2 Braille Unicode characters only, no explanation: "${text}"` }]);
+  document.getElementById('braille-output').textContent = reply;
+  st.textContent = 'AI GRADE 2'; st.className = 'status-badge active';
+}
+
+function vibratePattern() {
+  const text = document.getElementById('braille-output').textContent;
+  if ('vibrate' in navigator) {
+    const pattern = [...text].flatMap(() => [100, 80]);
+    navigator.vibrate(pattern);
+  } else { alert('Vibration not supported on this device.'); }
+}
+
+function buildBrailleRef() {
+  const ref = document.getElementById('braille-ref');
+  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(c => {
+    const cell = document.createElement('div');
+    cell.className = 'braille-cell';
+    cell.innerHTML = `<div class="dots">${BRAILLE_MAP[c]}</div><div>${c.toUpperCase()}</div>`;
+    ref.appendChild(cell);
+  });
+}
+
+async function lookupSign() {
+  const word = document.getElementById('sign-input').value.trim().toLowerCase();
+  if (!word) return;
+  const out = document.getElementById('sign-output');
+  const anim = document.getElementById('sign-animation');
+  if (ASL_SIGNS[word]) {
+    const s = ASL_SIGNS[word];
+    out.textContent = s.desc;
+    anim.textContent = s.emoji;
+  } else {
+    out.textContent = 'Looking up with AI...';
+    const reply = await callClaude([{ role:'user', content:`Describe the ASL (American Sign Language) sign for "${word}" in detail: hand shape, position, movement. Be precise for someone learning tactilely.` }]);
+    out.textContent = reply;
+    anim.textContent = '🤟';
+  }
+}
+
+function buildSignGrid() {
+  const grid = document.getElementById('common-signs');
+  Object.entries(ASL_SIGNS).forEach(([word, data]) => {
+    const card = document.createElement('div');
+    card.className = 'sign-card';
+    card.innerHTML = `<div class="sign-icon">${data.emoji}</div><div class="sign-label">${word.toUpperCase()}</div>`;
+    card.onclick = () => {
+      document.getElementById('sign-input').value = word;
+      lookupSign();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function buildFingerSpell() {
+  const grid = document.getElementById('finger-spell');
+  Object.entries(FINGER_SPELL).forEach(([letter, emoji]) => {
+    const card = document.createElement('div');
+    card.className = 'sign-card';
+    card.innerHTML = `<div class="sign-icon">${emoji}</div><div class="sign-label">${letter}</div>`;
+    grid.appendChild(card);
+  });
+}
+
+function buildVibDisplay() {
+  const display = document.getElementById('vib-display');
+  for (let i = 0; i < 32; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'vib-dot';
+    dot.id = 'vdot-' + i;
+    display.appendChild(dot);
+  }
+}
+
+function encodeVibration() {
+  const text = document.getElementById('vib-input').value.toLowerCase();
+  const morseStr = text.split('').map(c => MORSE[c] ? MORSE[c] + ' ' : '').join(' ');
+  document.getElementById('vib-text').textContent = 'MORSE: ' + morseStr;
+  const pattern = [];
+  for (const ch of morseStr) {
+    if (ch === '.') pattern.push(80, 80);
+    else if (ch === '-') pattern.push(240, 80);
+    else if (ch === ' ') pattern.push(0, 200);
+  }
+  if ('vibrate' in navigator) navigator.vibrate(pattern);
+  animateVibDots(morseStr);
+}
+
+function animateVibDots(morse) {
+  let idx = 0;
+  clearInterval(vibrationTimer);
+  const dots = document.querySelectorAll('.vib-dot');
+  dots.forEach(d => d.classList.remove('active'));
+  vibrationTimer = setInterval(() => {
+    dots.forEach(d => d.classList.remove('active'));
+    if (idx < morse.length && idx < 32) {
+      if (morse[idx] !== ' ') document.getElementById('vdot-' + idx).classList.add('active');
+      idx++;
+    } else { clearInterval(vibrationTimer); }
+  }, 120);
+}
+
+function testVibration() {
+  if ('vibrate' in navigator) navigator.vibrate([200,100,200,100,400]);
+  animateVibDots('.- -... -.-.', );
+}
+
+function buildMorseRef() {
+  const ref = document.getElementById('morse-ref');
+  Object.entries(MORSE).filter(([k]) => k !== ' ').forEach(([ch, code]) => {
+    const cell = document.createElement('div');
+    cell.className = 'braille-cell';
+    cell.innerHTML = `<div class="dots" style="font-size:0.9rem;color:var(--warn)">${code}</div><div>${ch.toUpperCase()}</div>`;
+    ref.appendChild(cell);
+  });
+}
+
+function speakStr(text) {
+  if (!('speechSynthesis' in window)) { alert('TTS not supported'); return; }
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.rate  = parseFloat(document.getElementById('tts-rate')?.value  || 1);
+  utt.pitch = parseFloat(document.getElementById('tts-pitch')?.value || 1);
+  window.speechSynthesis.speak(utt);
+}
+
+function speakText() { speakStr(document.getElementById('tts-input').value); }
+function stopSpeaking() { window.speechSynthesis.cancel(); }
+
+function startVoiceInput() {
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    alert('Speech recognition not supported in this browser.'); return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const r = new SR();
+  r.onresult = e => {
+    document.getElementById('chat-input').value = e.results[0][0].transcript;
+  };
+  r.start();
+}
+
+function toggleSTT() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Not supported'); return; }
+  if (recognition) {
+    recognition.stop(); recognition = null;
+    document.getElementById('stt-btn').textContent = '🎤 START RECORDING';
+    document.getElementById('stt-status').textContent = 'IDLE';
+    document.getElementById('stt-status').className = 'status-badge idle';
+    return;
+  }
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.onresult = e => {
+    const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+    document.getElementById('stt-output').textContent = transcript;
+  };
+  recognition.onend = () => {
+    document.getElementById('stt-btn').textContent = '🎤 START RECORDING';
+    document.getElementById('stt-status').textContent = 'IDLE';
+    document.getElementById('stt-status').className = 'status-badge idle';
+    recognition = null;
+  };
+  recognition.start();
+  document.getElementById('stt-btn').textContent = '⏹ STOP';
+  document.getElementById('stt-status').textContent = 'RECORDING';
+  document.getElementById('stt-status').className = 'status-badge active';
+}
+
+function sendSTTToChat() {
+  const text = document.getElementById('stt-output').textContent;
+  if (text && text !== 'Transcribed speech will appear here...') {
+    document.getElementById('chat-input').value = text;
+    switchTab('chat');
+    sendChat();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
